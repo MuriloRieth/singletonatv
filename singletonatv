@@ -1,0 +1,102 @@
+import kotlin.system.measureTimeMillis
+import kotlin.random.Random
+import java.util.Scanner
+
+
+object MazeFactory {
+    private var difficulty = 1
+
+    fun createMaze(): Array<CharArray> {
+        val size = 5 + difficulty * 2 
+        val maze = Array(size) { CharArray(size) { ' ' } }
+
+       
+        for (i in maze.indices) {
+            for (j in maze[i].indices) {
+                if (i == 0 || j == 0 || i == size - 1 || j == size - 1) {
+                    maze[i][j] = '#'
+                }
+            }
+        }
+
+        repeat(size * difficulty) {
+            val x = Random.nextInt(1, size - 1)
+            val y = Random.nextInt(1, size - 1)
+            if (maze[x][y] == ' ') maze[x][y] = '#'
+        }
+
+        maze[1][1] = 'P' 
+        maze[size - 2][size - 2] = 'E' 
+
+        difficulty++
+        return maze
+    }
+}
+
+fun printMaze(maze: Array<CharArray>) {
+    for (row in maze) {
+        println(row.joinToString(" "))
+    }
+}
+
+fun findPlayer(maze: Array<CharArray>): Pair<Int, Int> {
+    for (i in maze.indices) {
+        for (j in maze[i].indices) {
+            if (maze[i][j] == 'P') return i to j
+        }
+    }
+    return 0 to 0
+}
+
+fun main() {
+    val scanner = Scanner(System.in)
+    val totalMaps = 3
+    var currentMap = 1
+    var maze = MazeFactory.createMaze()
+
+    println("Bem-vindo ao Jogo do Labirinto!")
+    println("Use W (cima), S (baixo), A (esquerda), D (direita).")
+    println("Objetivo: chegar na saída (E).")
+
+    val totalTime = measureTimeMillis {
+        while (currentMap <= totalMaps) {
+            printMaze(maze)
+            print("Seu movimento: ")
+            val move = scanner.nextLine().uppercase()
+
+            val (x, y) = findPlayer(maze)
+            var newX = x
+            var newY = y
+
+            when (move) {
+                "W" -> newX--
+                "S" -> newX++
+                "A" -> newY--
+                "D" -> newY++
+                else -> {
+                    println("Movimento inválido!")
+                    continue
+                }
+            }
+
+            if (maze[newX][newY] == '#') {
+                println("Bateu na parede!")
+                continue
+            }
+
+            if (maze[newX][newY] == 'E') {
+                println("Você encontrou a saída do mapa $currentMap!")
+                currentMap++
+                if (currentMap > totalMaps) break
+                println("Carregando novo labirinto...")
+                maze = MazeFactory.createMaze()
+                continue
+            }
+
+            maze[x][y] = ' '
+            maze[newX][newY] = 'P'
+        }
+    }
+
+    println("🎉 Parabéns! Você venceu todos os $totalMaps mapas!")
+    println("⏱️ Tempo total de jogo: ${totalTime / 1000.0} segundos")
